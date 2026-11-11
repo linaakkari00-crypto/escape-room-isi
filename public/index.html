@@ -1,15 +1,35 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <title>Escape Room</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <title>Escape Room</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Escape Room</h1>
-    <p id="status">Connecting...</p>
+  <h1>Escape Room</h1>
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="client.js"></script>
+  <!-- Start screen -->
+  <div id="screen-start">
+    <button id="btn-create">Create game</button>
+    <p>or join a friend:</p>
+    <input id="input-code" maxlength="4" placeholder="CODE">
+    <button id="btn-join">Join</button>
+    <p id="error" style="color:red"></p>
+  </div>
+
+  <!-- Waiting screen -->
+  <div id="screen-waiting" style="display:none">
+    <p>Share this code with your friend:</p>
+    <h2 id="code-display"></h2>
+    <p>Waiting for your friend...</p>
+  </div>
+
+  <!-- Game screen -->
+  <div id="screen-game" style="display:none">
+    <p>Both players connected! Room code: <span id="code-game"></span></p>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="client.js"></script>
 </body>
 </html>

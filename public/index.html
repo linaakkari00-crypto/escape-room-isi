@@ -2,23 +2,29 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Escape Room</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <h1>Escape Room</h1>
+<body class="welcome">
 
-  <!-- Start screen -->
-  <div id="screen-start">
+  <!-- Welcome screen -->
+  <div id="screen-welcome" class="menu-card">
+    <h1>Escape Room</h1>
+    <button id="btn-start">Start game</button>
+  </div>
+
+  <!-- Create / join screen -->
+  <div id="screen-start" class="menu-card" style="display:none">
     <button id="btn-create">Create game</button>
     <p>or join a friend:</p>
     <input id="input-code" maxlength="4" placeholder="CODE">
     <button id="btn-join">Join</button>
-    <p id="error" style="color:red"></p>
+    <p id="error" class="error"></p>
   </div>
 
   <!-- Waiting screen -->
-  <div id="screen-waiting" style="display:none">
+  <div id="screen-waiting" class="menu-card" style="display:none">
     <p>Share this code with your friend:</p>
     <h2 id="code-display"></h2>
     <p>Waiting for your friend...</p>
@@ -26,7 +32,24 @@
 
   <!-- Game screen -->
   <div id="screen-game" style="display:none">
-    <p>Both players connected! Room code: <span id="code-game"></span></p>
+    <div id="stage">
+      <div id="room"></div>
+
+      <div id="hud">
+        Room <span id="code-game"></span> | <b id="player-label"></b>
+      </div>
+
+      <div id="panel" style="display:none">
+        <h3 id="panel-title"></h3>
+        <div id="panel-body"></div>
+        <button id="panel-close">Close</button>
+      </div>
+    </div>
+
+    <div id="complete" style="display:none">
+      <h2>Room complete!</h2>
+      <p>The door is open.</p>
+    </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>

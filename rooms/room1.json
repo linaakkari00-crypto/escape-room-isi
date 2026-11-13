@@ -1,0 +1,46 @@
+{
+  "name": "The Classroom",
+  "background": "images/room1.jpg",
+  "objects": [
+    {
+      "id": "bottles", "label": "Water bottles", "type": "closeup",
+      "x": 22, "y": 42, "w": 14, "h": 11,
+      "onlyPlayer": 0,
+      "otherText": "A big pile of water bottles. You can't make out the caps from here. Maybe your friend can?",
+      "image": "images/bottles.jpg",
+      "caption": "Count the caps of each color."
+    },
+    {
+      "id": "blackboard", "label": "Blackboard tray", "type": "closeup",
+      "x": 43, "y": 9, "w": 26, "h": 25,
+      "onlyPlayer": 0,
+      "otherText": "Just a blackboard. You can't see the tray clearly from here.",
+      "image": "images/erasers.jpg",
+      "caption": "Five board erasers, numbered 1 to 5 from left to right.",
+      "labels": [
+        { "text": "1", "x": 13, "y": 80, "color": "#2e9d3a" },
+        { "text": "2", "x": 28, "y": 80, "color": "#f2d21b" },
+        { "text": "3", "x": 44, "y": 80, "color": "#2a7fd4" },
+        { "text": "4", "x": 59, "y": 80, "color": "#d92b2b" },
+        { "text": "5", "x": 75, "y": 80, "color": "#111111" }
+      ]
+    },
+    {
+      "id": "phone", "label": "Phone on the desk", "type": "keypad",
+      "x": 27, "y": 70, "w": 25, "h": 12,
+      "onlyPlayer": 1,
+      "otherText": "A phone is lying on the desk, out of your reach. Maybe your friend can use it.",
+      "image": "images/phone.jpg",
+      "hint": "The lock screen says: enter the number of bottle caps. Dark green first, then light green, then orange.",
+      "solution": "66124",
+      "reveal": "52314"
+    },
+    {
+      "id": "door", "label": "Door lock", "type": "colorlock",
+      "x": 6, "y": 1, "w": 6, "h": 36,
+      "image": "images/lock.jpg",
+      "colors": ["#2e9d3a", "#f2d21b", "#2a7fd4", "#d92b2b", "#111111"],
+      "solution": "52314"
+    }
+  ]
+}

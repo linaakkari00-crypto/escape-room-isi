@@ -1,16 +1,31 @@
 const socket = io();
 
 const screens = {
+  welcome: document.getElementById('screen-welcome'),
   start: document.getElementById('screen-start'),
   waiting: document.getElementById('screen-waiting'),
   game: document.getElementById('screen-game'),
+};
+
+// Which body class (background) each screen uses
+const bodyClass = {
+  welcome: 'welcome',
+  start: 'lobby',
+  waiting: 'lobby',
+  game: 'ingame',
 };
 
 function showScreen(name) {
   for (const key in screens) {
     screens[key].style.display = key === name ? 'block' : 'none';
   }
+  document.body.className = bodyClass[name];
 }
+
+// ---------- Lobby ----------
+document.getElementById('btn-start').addEventListener('click', () => {
+  showScreen('start');
+});
 
 document.getElementById('btn-create').addEventListener('click', () => {
   socket.emit('createGame');
@@ -26,11 +41,133 @@ socket.on('gameCreated', (code) => {
   showScreen('waiting');
 });
 
-socket.on('gameStarted', (code) => {
+socket.on('gameStarted', ({ code, playerIndex, room }) => {
   document.getElementById('code-game').textContent = code;
+  document.getElementById('player-label').textContent = 'Player ' + (playerIndex + 1);
+  buildRoom(room);
   showScreen('game');
 });
 
 socket.on('errorMessage', (msg) => {
   document.getElementById('error').textContent = msg;
+});
+
+// ---------- Room ----------
+function buildRoom(room) {
+  const roomDiv = document.getElementById('room');
+  roomDiv.innerHTML = '';
+  roomDiv.style.backgroundImage = `url(${room.background})`;
+
+  room.objects.forEach((obj) => {
+    const hotspot = document.createElement('div');
+    hotspot.className = 'hotspot';
+    hotspot.style.left = obj.x + '%';
+    hotspot.style.top = obj.y + '%';
+    hotspot.style.width = obj.w + '%';
+    hotspot.style.height = obj.h + '%';
+    hotspot.addEventListener('click', () => socket.emit('clickObject', obj.id));
+    roomDiv.appendChild(hotspot);
+  });
+}
+
+// ---------- Panel helpers ----------
+let lockColors = [];
+let lockValues = [];
+
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function addImage(parent, src, labels) {
+  const wrap = el('div', 'img-wrap');
+  const img = document.createElement('img');
+  img.src = src;
+  wrap.appendChild(img);
+  (labels || []).forEach((l) => {
+    const tag = el('span', 'img-label', l.text);
+    tag.style.color = l.color || 'black';
+    tag.style.left = l.x + '%';
+    tag.style.top = l.y + '%';
+    wrap.appendChild(tag);
+  });
+  parent.appendChild(wrap);
+}
+
+function drawCircles() {
+  const row = document.getElementById('circles');
+  if (!row) return;
+  row.innerHTML = '';
+  lockValues.forEach((v, i) => {
+    const c = el('div', 'circle');
+    c.style.background = v === 0 ? '#dddddd' : lockColors[v - 1];
+    c.addEventListener('click', () => socket.emit('tapCircle', i));
+    row.appendChild(c);
+  });
+}
+
+// ---------- Panel ----------
+socket.on('showPanel', (p) => {
+  document.getElementById('panel-title').textContent = p.title;
+  const body = document.getElementById('panel-body');
+  body.innerHTML = '';
+
+  if (p.kind === 'text') {
+    body.appendChild(el('p', '', p.text));
+
+  } else if (p.kind === 'closeup') {
+    addImage(body, p.image, p.labels);
+    if (p.caption) body.appendChild(el('p', '', p.caption));
+
+  } else if (p.kind === 'keypad') {
+    addImage(body, p.image);
+    body.appendChild(el('p', '', 'The phone is locked. ' + p.hint));
+    const input = el('input');
+    input.maxLength = 10;
+    input.placeholder = 'Passcode';
+    const btn = el('button', '', 'Unlock');
+    const msg = el('p', 'error');
+    msg.id = 'code-msg';
+    btn.addEventListener('click', () => socket.emit('submitCode', input.value));
+    body.append(input, btn, msg);
+
+  } else if (p.kind === 'phoneOpen') {
+    addImage(body, p.image);
+    body.appendChild(el('p', '', 'The phone unlocks. The screen shows:'));
+    body.appendChild(el('h2', 'phone-code', p.reveal));
+
+  } else if (p.kind === 'colorlock') {
+    addImage(body, p.image);
+    lockColors = p.colors;
+    lockValues = p.values;
+    const row = el('div', 'circles');
+    row.id = 'circles';
+    body.appendChild(row);
+    drawCircles();
+    body.appendChild(el('p', '', 'Tap each circle to change its color.'));
+  }
+
+  document.getElementById('panel').style.display = 'block';
+});
+
+socket.on('wrongCode', () => {
+  const msg = document.getElementById('code-msg');
+  if (msg) msg.textContent = 'Wrong passcode.';
+});
+
+socket.on('lockUpdate', (values) => {
+  lockValues = values;
+  drawCircles();
+});
+
+socket.on('roomComplete', () => {
+  document.getElementById('panel').style.display = 'none';
+  document.getElementById('complete').style.display = 'block';
+});
+
+document.getElementById('panel-close').addEventListener('click', () => {
+  document.getElementById('panel').style.display = 'none';
+  document.getElementById('panel-body').innerHTML = '';
 });

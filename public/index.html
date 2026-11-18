@@ -36,7 +36,7 @@
       <div id="room"></div>
 
       <div id="hud">
-        Room <span id="code-game"></span> | <b id="player-label"></b>
+        Room <span id="room-num"></span>/3 | Code <span id="code-game"></span> | <b id="player-label"></b>
       </div>
 
       <div id="panel" style="display:none">
@@ -47,8 +47,9 @@
     </div>
 
     <div id="complete" style="display:none">
-      <h2>Room complete!</h2>
-      <p>The door is open.</p>
+      <h2 id="complete-title">Room complete!</h2>
+      <p id="complete-text">The door is open.</p>
+      <button id="btn-next">Next room</button>
     </div>
   </div>
 

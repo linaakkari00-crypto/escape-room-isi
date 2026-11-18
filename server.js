@@ -12,18 +12,25 @@ app.use(express.static('public'));
 
 const games = {};
 
+// ---------- Rooms ----------
+function roomFile(number) {
+  return path.join(__dirname, 'rooms', `room${number}.json`);
+}
+function roomExists(number) {
+  return fs.existsSync(roomFile(number));
+}
 function loadRoom(number) {
-  const file = path.join(__dirname, 'rooms', `room${number}.json`);
-  return JSON.parse(fs.readFileSync(file, 'utf8'));
+  return JSON.parse(fs.readFileSync(roomFile(number), 'utf8'));
 }
 
-function newState(room) {
-  const lock = room.objects.find((o) => o.type === 'colorlock');
-  return {
-    phoneUnlocked: false,
-    doorOpen: false,
-    lockValues: lock ? Array(lock.solution.length).fill(0) : [],
-  };
+// Each puzzle object gets its own state, stored by object id
+function newObjectStates(room) {
+  const states = {};
+  room.objects.forEach((o) => {
+    if (o.type === 'keypad') states[o.id] = { unlocked: false };
+    if (o.type === 'colorlock') states[o.id] = { values: Array(o.solution.length).fill(0) };
+  });
+  return states;
 }
 
 // Only send the client what it needs (no secrets)
@@ -37,7 +44,6 @@ function publicRoom(room) {
   };
 }
 
-// Is this object restricted to a different player?
 function canUse(obj, playerIndex) {
   return obj.onlyPlayer === undefined || obj.onlyPlayer === playerIndex;
 }
@@ -54,18 +60,34 @@ function generateCode() {
   return code;
 }
 
+function startRoom(game, number) {
+  game.roomNumber = number;
+  game.room = loadRoom(number);
+  game.objStates = newObjectStates(game.room);
+  game.doorOpen = false;
+}
+
+// Finds the object and the player making the request
+function lookup(socket, objectId) {
+  const game = games[socket.gameCode];
+  if (!game) return {};
+  const playerIndex = game.players.indexOf(socket.id);
+  const obj = game.room.objects.find((o) => o.id === objectId);
+  return { game, playerIndex, obj };
+}
+
+function phoneOpenPanel(obj) {
+  return { kind: 'phoneOpen', title: obj.label, image: obj.image, reveal: obj.reveal };
+}
+
 io.on('connection', (socket) => {
   console.log('A player connected:', socket.id);
 
   socket.on('createGame', () => {
     const code = generateCode();
-    const room = loadRoom(1);
-    games[code] = {
-      players: [socket.id],
-      roomNumber: 1,
-      room,
-      state: newState(room),
-    };
+    const game = { players: [socket.id], startTime: null };
+    startRoom(game, 1);
+    games[code] = game;
     socket.join(code);
     socket.gameCode = code;
     socket.emit('gameCreated', code);
@@ -85,11 +107,13 @@ io.on('connection', (socket) => {
     game.players.push(socket.id);
     socket.join(code);
     socket.gameCode = code;
+    game.startTime = Date.now();
 
     game.players.forEach((id, index) => {
       io.to(id).emit('gameStarted', {
         code,
         playerIndex: index,
+        roomNumber: game.roomNumber,
         room: publicRoom(game.room),
       });
     });
@@ -98,14 +122,13 @@ io.on('connection', (socket) => {
 
   // A player clicked an object in the room
   socket.on('clickObject', (objectId) => {
-    const game = games[socket.gameCode];
-    if (!game) return;
-    const playerIndex = game.players.indexOf(socket.id);
-    const obj = game.room.objects.find((o) => o.id === objectId);
-    if (!obj) return;
+    const { game, playerIndex, obj } = lookup(socket, objectId);
+    if (!game || !obj || game.doorOpen) return;
 
     if (!canUse(obj, playerIndex)) {
-      socket.emit('showPanel', { kind: 'text', title: obj.label, text: obj.otherText });
+      if (obj.otherText) {
+        socket.emit('showPanel', { kind: 'text', title: obj.label, text: obj.otherText });
+      }
       return;
     }
 
@@ -115,61 +138,69 @@ io.on('connection', (socket) => {
         caption: obj.caption, labels: obj.labels || [],
       });
     } else if (obj.type === 'keypad') {
-      if (game.state.phoneUnlocked) {
-        socket.emit('showPanel', {
-          kind: 'phoneOpen', title: obj.label, image: obj.image, reveal: obj.reveal,
-        });
+      if (game.objStates[obj.id].unlocked) {
+        socket.emit('showPanel', phoneOpenPanel(obj));
       } else {
         socket.emit('showPanel', {
-          kind: 'keypad', title: obj.label, image: obj.image, hint: obj.hint,
+          kind: 'keypad', id: obj.id, title: obj.label, image: obj.image, hint: obj.hint,
         });
       }
     } else if (obj.type === 'colorlock') {
       socket.emit('showPanel', {
-        kind: 'colorlock', title: obj.label, image: obj.image,
-        colors: obj.colors, values: game.state.lockValues,
+        kind: 'colorlock', id: obj.id, title: obj.label, image: obj.image,
+        colors: obj.colors, values: game.objStates[obj.id].values,
       });
-    } else {
+    } else if (obj.defaultText) {
       socket.emit('showPanel', { kind: 'text', title: obj.label, text: obj.defaultText });
     }
   });
 
-  // A player typed a passcode on the phone
-  socket.on('submitCode', (code) => {
-    const game = games[socket.gameCode];
-    if (!game) return;
-    const playerIndex = game.players.indexOf(socket.id);
-    const phone = game.room.objects.find((o) => o.type === 'keypad');
-    if (!phone || !canUse(phone, playerIndex)) return;
+  // A player typed a passcode
+  socket.on('submitCode', ({ id, code }) => {
+    const { game, playerIndex, obj } = lookup(socket, id);
+    if (!game || !obj || obj.type !== 'keypad' || !canUse(obj, playerIndex)) return;
 
-    if (String(code).trim() === phone.solution) {
-      game.state.phoneUnlocked = true;
-      socket.emit('showPanel', {
-        kind: 'phoneOpen', title: phone.label, image: phone.image, reveal: phone.reveal,
-      });
+    if (String(code).trim() === obj.solution) {
+      game.objStates[obj.id].unlocked = true;
+      socket.emit('showPanel', phoneOpenPanel(obj));
     } else {
       socket.emit('wrongCode');
     }
   });
 
-  // A player tapped a circle on the door lock
-  socket.on('tapCircle', (index) => {
-    const game = games[socket.gameCode];
-    if (!game || game.state.doorOpen) return;
-    const lock = game.room.objects.find((o) => o.type === 'colorlock');
-    if (!lock) return;
+  // A player tapped a circle on a color lock
+  socket.on('tapCircle', ({ id, index }) => {
+        const { game, playerIndex, obj } = lookup(socket, id);
+        if (!game || !obj || obj.type !== 'colorlock' || game.doorOpen || !canUse(obj, playerIndex)) return;
 
-    const values = game.state.lockValues;
+    const values = game.objStates[obj.id].values;
     if (!Number.isInteger(index) || index < 0 || index >= values.length) return;
 
     // 0 = empty, 1..N = colors
-    values[index] = (values[index] + 1) % (lock.colors.length + 1);
-    io.to(socket.gameCode).emit('lockUpdate', values);
+    values[index] = (values[index] + 1) % (obj.colors.length + 1);
+    io.to(socket.gameCode).emit('lockUpdate', { id: obj.id, values });
 
-    if (values.join('') === lock.solution) {
-      game.state.doorOpen = true;
-      io.to(socket.gameCode).emit('roomComplete');
+    if (values.join('') === obj.solution && obj.exit !== false) {
+      game.doorOpen = true;
+      const isLast = !roomExists(game.roomNumber + 1);
+      io.to(socket.gameCode).emit('roomComplete', {
+        isLast,
+        seconds: Math.round((Date.now() - game.startTime) / 1000),
+      });
     }
+  });
+
+  // A player clicked "Next room"
+  socket.on('nextRoom', () => {
+    const game = games[socket.gameCode];
+    if (!game || !game.doorOpen) return;
+    if (!roomExists(game.roomNumber + 1)) return;
+
+    startRoom(game, game.roomNumber + 1);
+    io.to(socket.gameCode).emit('roomLoaded', {
+      roomNumber: game.roomNumber,
+      room: publicRoom(game.room),
+    });
   });
 
   socket.on('disconnect', () => {

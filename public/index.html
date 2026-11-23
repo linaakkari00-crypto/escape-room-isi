@@ -42,8 +42,11 @@
     <div id="stage">
       <div id="room"></div>
 
+      <div id="banner"></div>
+
       <div id="hud">
-        Room <span id="room-num"></span>/3 | Code <span id="code-game"></span> | <b id="player-label"></b>
+        Room <span id="room-num"></span>/3 | Code <span id="code-game"></span> |
+        <b id="player-label"></b> | &#9201; <span id="timer">0:00</span>
       </div>
 
       <div id="panel" style="display:none">
@@ -53,12 +56,24 @@
       </div>
     </div>
 
+    <div id="toolbar">
+      <button id="btn-mute" title="Sound on/off">&#128266;</button>
+      <button id="btn-fullscreen" title="Fullscreen">&#9974;</button>
+    </div>
+
     <div id="complete" style="display:none">
       <h2 id="complete-title">Room complete!</h2>
       <p id="complete-text">The door is open.</p>
       <button id="btn-next">Next room</button>
       <button id="btn-again" style="display:none">Play again</button>
     </div>
+  </div>
+
+  <!-- Shown when the other player leaves -->
+  <div id="left-overlay" style="display:none">
+    <h2>Your friend left the game</h2>
+    <p>The game can't continue without them.</p>
+    <button id="btn-menu">Back to menu</button>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>

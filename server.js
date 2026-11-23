@@ -67,6 +67,12 @@ function startRoom(game, number) {
   game.doorOpen = false;
 }
 
+// Seconds since the game started (0 if it hasn't started yet)
+function elapsedSeconds(game) {
+  if (!game.startTime) return 0;
+  return Math.round((Date.now() - game.startTime) / 1000);
+}
+
 // Finds the object and the player making the request
 function lookup(socket, objectId) {
   const game = games[socket.gameCode];
@@ -90,7 +96,7 @@ function completeRoom(game, gameCode) {
   io.to(gameCode).emit('roomComplete', {
     roomNumber: game.roomNumber,
     isLast,
-    seconds: Math.round((Date.now() - game.startTime) / 1000),
+    seconds: elapsedSeconds(game),
   });
 }
 
@@ -129,6 +135,7 @@ io.on('connection', (socket) => {
         playerIndex: index,
         roomNumber: game.roomNumber,
         room: publicRoom(game.room),
+        elapsed: 0,
       });
     });
     console.log('Player joined game:', code);
@@ -177,7 +184,7 @@ io.on('connection', (socket) => {
     if (!game || !obj || obj.type !== 'keypad' || game.doorOpen) return;
     if (!canUse(obj, playerIndex)) return;
 
-    // Capital letters don't matter: "Shadow" = "shadow"
+    // Capitals and spaces don't matter: "isi escape" = "ISI ESCAPE"
     const clean = (s) => String(s).replace(/\s+/g, '').toLowerCase();
     if (clean(code) === clean(obj.solution)) {
       game.objStates[obj.id].unlocked = true;
@@ -218,6 +225,7 @@ io.on('connection', (socket) => {
     io.to(socket.gameCode).emit('roomLoaded', {
       roomNumber: game.roomNumber,
       room: publicRoom(game.room),
+      elapsed: elapsedSeconds(game),
     });
   });
 
@@ -231,6 +239,7 @@ io.on('connection', (socket) => {
     io.to(socket.gameCode).emit('roomLoaded', {
       roomNumber: 1,
       room: publicRoom(game.room),
+      elapsed: 0,
     });
   });
 
@@ -238,10 +247,9 @@ io.on('connection', (socket) => {
     console.log('A player disconnected:', socket.id);
     const code = socket.gameCode;
     if (code && games[code]) {
-      games[code].players = games[code].players.filter((id) => id !== socket.id);
-      if (games[code].players.length === 0) {
-        delete games[code];
-      }
+      // Tell the other player, then close the game
+      socket.to(code).emit('friendLeft');
+      delete games[code];
     }
   });
 });

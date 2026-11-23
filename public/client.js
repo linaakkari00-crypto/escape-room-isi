@@ -21,7 +21,87 @@ function showScreen(name) {
   document.body.className = bodyClass[name];
 }
 
+let lockId = null;
+let lockColors = [];
+let lockValues = [];
+
+// ---------- Sounds (made by the browser, no files needed) ----------
+let audioCtx = null;
+let muted = false;
+
+function beep(freq, start, dur, type, vol) {
+  if (muted) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const t = audioCtx.currentTime + start;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol || 0.15, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur);
+}
+
+const sounds = {
+  click: () => beep(600, 0, 0.06, 'square', 0.05),
+  wrong: () => { beep(220, 0, 0.15, 'sawtooth', 0.12); beep(150, 0.15, 0.25, 'sawtooth', 0.12); },
+  unlock: () => { beep(523, 0, 0.12); beep(659, 0.12, 0.12); beep(784, 0.24, 0.25); },
+  win: () => { [523, 659, 784, 1047].forEach((f, i) => beep(f, i * 0.15, 0.35, 'triangle', 0.18)); },
+};
+
+document.getElementById('btn-mute').addEventListener('click', () => {
+  muted = !muted;
+  document.getElementById('btn-mute').innerHTML = muted ? '&#128263;' : '&#128266;';
+});
+
+// ---------- Fullscreen ----------
+document.getElementById('btn-fullscreen').addEventListener('click', () => {
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+  } else {
+    document.documentElement.requestFullscreen();
+  }
+});
+
+// ---------- Timer ----------
+let timerStart = 0;
+let timerInterval = null;
+
+function formatTime(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = String(totalSeconds % 60).padStart(2, '0');
+  return mins + ':' + secs;
+}
+
+function updateTimer() {
+  const seconds = Math.floor((Date.now() - timerStart) / 1000);
+  document.getElementById('timer').textContent = formatTime(seconds);
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function startTimer(elapsedSeconds) {
+  stopTimer();
+  timerStart = Date.now() - (elapsedSeconds || 0) * 1000;
+  updateTimer();
+  timerInterval = setInterval(updateTimer, 500);
+}
+
 // ---------- Lobby ----------
+function joinGame() {
+  const code = document.getElementById('input-code').value.toUpperCase();
+  socket.emit('joinGame', code);
+}
+
 document.getElementById('btn-start').addEventListener('click', () => {
   showScreen('start');
 });
@@ -30,9 +110,10 @@ document.getElementById('btn-create').addEventListener('click', () => {
   socket.emit('createGame');
 });
 
-document.getElementById('btn-join').addEventListener('click', () => {
-  const code = document.getElementById('input-code').value.toUpperCase();
-  socket.emit('joinGame', code);
+document.getElementById('btn-join').addEventListener('click', joinGame);
+
+document.getElementById('input-code').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') joinGame();
 });
 
 socket.on('gameCreated', (code) => {
@@ -45,10 +126,6 @@ socket.on('errorMessage', (msg) => {
 });
 
 // ---------- Panel helpers ----------
-let lockId = null;
-let lockColors = [];
-let lockValues = [];
-
 function el(tag, className, text) {
   const e = document.createElement(tag);
   if (className) e.className = className;
@@ -79,7 +156,10 @@ function drawCircles() {
   lockValues.forEach((v, i) => {
     const c = el('div', 'circle');
     c.style.background = v === 0 ? '#dddddd' : lockColors[v - 1];
-    c.addEventListener('click', () => socket.emit('tapCircle', { id: lockId, index: i }));
+    c.addEventListener('click', () => {
+      sounds.click();
+      socket.emit('tapCircle', { id: lockId, index: i });
+    });
     row.appendChild(c);
   });
 }
@@ -89,6 +169,11 @@ function closePanel() {
   document.getElementById('panel-body').innerHTML = '';
   lockId = null;
 }
+
+// Escape closes the panel
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closePanel();
+});
 
 // ---------- Room ----------
 function buildRoom(room) {
@@ -103,31 +188,49 @@ function buildRoom(room) {
     hotspot.style.top = obj.y + '%';
     hotspot.style.width = obj.w + '%';
     hotspot.style.height = obj.h + '%';
-    hotspot.addEventListener('click', () => socket.emit('clickObject', obj.id));
+    hotspot.addEventListener('click', () => {
+      sounds.click();
+      socket.emit('clickObject', obj.id);
+    });
     roomDiv.appendChild(hotspot);
   });
 }
 
-function enterRoom(roomNumber, room) {
+// The room name that fades in and out when you enter a room
+function showBanner(text) {
+  const banner = document.getElementById('banner');
+  banner.textContent = text;
+  banner.classList.remove('show');
+  void banner.offsetWidth;          // restarts the animation
+  banner.classList.add('show');
+}
+
+function enterRoom(roomNumber, room, elapsed) {
   document.getElementById('room-num').textContent = roomNumber;
   document.getElementById('complete').style.display = 'none';
   closePanel();
   buildRoom(room);
+  showBanner(room.name);
+  startTimer(elapsed);
 }
 
-socket.on('gameStarted', ({ code, playerIndex, roomNumber, room }) => {
+socket.on('gameStarted', ({ code, playerIndex, roomNumber, room, elapsed }) => {
   document.getElementById('code-game').textContent = code;
   document.getElementById('player-label').textContent = 'Player ' + (playerIndex + 1);
-  enterRoom(roomNumber, room);
   showScreen('game');
+  enterRoom(roomNumber, room, elapsed);
 });
 
-socket.on('roomLoaded', ({ roomNumber, room }) => {
-  enterRoom(roomNumber, room);
+socket.on('roomLoaded', ({ roomNumber, room, elapsed }) => {
+  enterRoom(roomNumber, room, elapsed);
 });
 
 document.getElementById('btn-next').addEventListener('click', () => {
   socket.emit('nextRoom');
+});
+
+document.getElementById('btn-again').addEventListener('click', () => {
+  socket.emit('playAgain');
 });
 
 // ---------- Panel ----------
@@ -163,20 +266,32 @@ socket.on('showPanel', (p) => {
     }
 
     if (p.caption) body.appendChild(el('p', '', p.caption));
+
   } else if (p.kind === 'keypad') {
     addImage(body, p.image);
     body.appendChild(el('p', '', (p.lockedText || 'The phone is locked.') + ' ' + (p.hint || '')));
     const input = el('input');
-    input.maxLength = 10;
+    input.id = 'code-input';
+    input.maxLength = 20;
     input.placeholder = p.placeholder || 'Passcode';
     const btn = el('button', '', p.button || 'Unlock');
     const msg = el('p', 'error');
     msg.id = 'code-msg';
-    btn.addEventListener('click', () =>
-      socket.emit('submitCode', { id: p.id, code: input.value }));
+
+    const submit = () => socket.emit('submitCode', { id: p.id, code: input.value });
+    btn.addEventListener('click', submit);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submit();
+    });
+    // Typing again clears the error
+    input.addEventListener('input', () => {
+      msg.textContent = '';
+      input.classList.remove('wrong');
+    });
     body.append(input, btn, msg);
 
   } else if (p.kind === 'phoneOpen') {
+    sounds.unlock();
     if (p.revealImage) {
       body.appendChild(el('p', '', p.openText || 'The screen shows:'));
       addImage(body, p.revealImage);
@@ -199,11 +314,22 @@ socket.on('showPanel', (p) => {
   }
 
   document.getElementById('panel').style.display = 'block';
+
+  // Put the cursor in the text box so the player can type right away
+  const firstInput = body.querySelector('input');
+  if (firstInput) firstInput.focus();
 });
 
 socket.on('wrongCode', () => {
+  sounds.wrong();
   const msg = document.getElementById('code-msg');
   if (msg) msg.textContent = 'Wrong passcode.';
+  const input = document.getElementById('code-input');
+  if (input) {
+    input.classList.remove('shake');
+    void input.offsetWidth;         // restarts the animation
+    input.classList.add('shake', 'wrong');
+  }
 });
 
 socket.on('lockUpdate', ({ id, values }) => {
@@ -214,18 +340,19 @@ socket.on('lockUpdate', ({ id, values }) => {
 
 socket.on('roomComplete', ({ roomNumber, isLast, seconds }) => {
   closePanel();
+  sounds.win();
   const title = document.getElementById('complete-title');
   const text = document.getElementById('complete-text');
   const next = document.getElementById('btn-next');
   const again = document.getElementById('btn-again');
 
   if (isLast) {
-    const mins = Math.floor(seconds / 60);
-    const secs = String(seconds % 60).padStart(2, '0');
+    stopTimer();
+    document.getElementById('timer').textContent = formatTime(seconds);
     title.textContent = 'Congratulations!';
     text.textContent =
       'You escaped all the rooms. Congrats, you escaped ISI! Total time: ' +
-      mins + ':' + secs + '. Would you like to play again?';
+      formatTime(seconds) + '. Would you like to play again?';
     next.style.display = 'none';
     again.style.display = 'inline-block';
   } else {
@@ -241,8 +368,15 @@ socket.on('roomComplete', ({ roomNumber, isLast, seconds }) => {
   document.getElementById('complete').style.display = 'block';
 });
 
-document.getElementById('btn-again').addEventListener('click', () => {
-  socket.emit('playAgain');
+document.getElementById('panel-close').addEventListener('click', closePanel);
+
+// ---------- The other player left ----------
+socket.on('friendLeft', () => {
+  stopTimer();
+  closePanel();
+  document.getElementById('left-overlay').style.display = 'block';
 });
 
-document.getElementById('panel-close').addEventListener('click', closePanel);
+document.getElementById('btn-menu').addEventListener('click', () => {
+  location.reload();
+});

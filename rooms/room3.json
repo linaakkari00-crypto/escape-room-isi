@@ -1,0 +1,65 @@
+{
+  "name": "The Common Room",
+  "background": "images/room3.jpg",
+  "objects": [
+    {
+      "id": "sticks", "label": "Wooden sticks", "type": "closeup",
+      "x": 62, "y": 62, "w": 9, "h": 8,
+      "onlyPlayer": 0,
+      "otherText": "Some small objects on the far end of the table. You can't make out what they are from here. Maybe your friend can?",
+      "image": "images/room3_sticks.jpg",
+      "caption": "Wooden sticks. Count them carefully."
+    },
+    {
+      "id": "bottles", "label": "Water bottles", "type": "closeup",
+      "x": 41, "y": 25, "w": 10, "h": 24,
+      "onlyPlayer": 0,
+      "otherText": "A few bottles on the table. You can't see them clearly from here. Maybe your friend can?",
+      "image": "images/room3_bottles.jpg",
+      "caption": "Count the bottles by cap color, going from the biggest bottle to the smallest."
+    },
+    {
+      "id": "papers", "label": "Paper pinwheels", "type": "closeup",
+      "x": 26, "y": 51, "w": 19, "h": 14,
+      "onlyPlayer": 1,
+      "otherText": "Some pieces of paper on the table. You can't tell what they are from here. Maybe your friend can?",
+      "image": "images/room3_papers.jpg",
+      "caption": "Paper pinwheels. Count them carefully."
+    },
+    {
+      "id": "phone", "label": "Phone on the table", "type": "keypad",
+      "x": 74, "y": 85, "w": 12, "h": 14,
+      "onlyPlayer": 1,
+      "otherText": "A phone lying at the end of the table, out of your reach. Maybe your friend can use it.",
+      "image": "images/room3_phone.jpg",
+      "lockedText": "The phone screen is locked. To unlock it, you have to type in the code.",
+      "hint": "Here is a hint for the correct order: s-p-b.",
+      "placeholder": "Code",
+      "button": "Unlock",
+      "solution": "65224",
+      "openText": "The phone unlocks and shows a strange picture. It looks like a secret message:",
+      "revealImage": "images/room3_secret.jpg"
+    },
+    {
+      "id": "legend", "label": "Paper on the closet", "type": "closeup",
+      "x": 52, "y": 0, "w": 6, "h": 16,
+      "onlyPlayer": 0,
+      "otherText": "A sheet of paper is pinned to the closet door, but you can't read it from here. Maybe your friend can?",
+      "image": "images/room3_legend.jpg",
+      "caption": "Each dancing figure stands for a letter of the alphabet."
+    },
+    {
+      "id": "door", "label": "Door lock", "type": "keypad",
+      "x": 23, "y": 17, "w": 4, "h": 8,
+      "onlyPlayer": 1,
+      "otherText": "A lock on the closet door. You can't reach it from here. Maybe your friend can?",
+      "image": "images/room3_lock.jpg",
+      "lockedText": "The lock is waiting for a secret message.",
+      "hint": "Type the decoded message.",
+      "placeholder": "Message",
+      "button": "Open",
+      "solution": "ISI ESCAPE",
+      "exit": true
+    }
+  ]
+}

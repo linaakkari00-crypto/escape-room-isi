@@ -79,7 +79,7 @@ function lookup(socket, objectId) {
 function phoneOpenPanel(obj) {
   return {
     kind: 'phoneOpen', title: obj.label, image: obj.image,
-    reveal: obj.reveal, openText: obj.openText,
+    reveal: obj.reveal, openText: obj.openText, revealImage: obj.revealImage,
   };
 }
 
@@ -88,6 +88,7 @@ function completeRoom(game, gameCode) {
   game.doorOpen = true;
   const isLast = !roomExists(game.roomNumber + 1);
   io.to(gameCode).emit('roomComplete', {
+    roomNumber: game.roomNumber,
     isLast,
     seconds: Math.round((Date.now() - game.startTime) / 1000),
   });
@@ -177,8 +178,8 @@ io.on('connection', (socket) => {
     if (!canUse(obj, playerIndex)) return;
 
     // Capital letters don't matter: "Shadow" = "shadow"
-    const typed = String(code).trim().toLowerCase();
-    if (typed === String(obj.solution).toLowerCase()) {
+    const clean = (s) => String(s).replace(/\s+/g, '').toLowerCase();
+    if (clean(code) === clean(obj.solution)) {
       game.objStates[obj.id].unlocked = true;
       if (obj.exit) {
         completeRoom(game, socket.gameCode);   // this keypad is the door
@@ -216,6 +217,19 @@ io.on('connection', (socket) => {
     startRoom(game, game.roomNumber + 1);
     io.to(socket.gameCode).emit('roomLoaded', {
       roomNumber: game.roomNumber,
+      room: publicRoom(game.room),
+    });
+  });
+
+  // A player clicked "Play again" after the last room
+  socket.on('playAgain', () => {
+    const game = games[socket.gameCode];
+    if (!game || !game.doorOpen || roomExists(game.roomNumber + 1)) return;
+
+    startRoom(game, 1);
+    game.startTime = Date.now();
+    io.to(socket.gameCode).emit('roomLoaded', {
+      roomNumber: 1,
       room: publicRoom(game.room),
     });
   });

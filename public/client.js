@@ -177,9 +177,14 @@ socket.on('showPanel', (p) => {
     body.append(input, btn, msg);
 
   } else if (p.kind === 'phoneOpen') {
-    addImage(body, p.image);
-    body.appendChild(el('p', '', p.openText || 'The phone unlocks. The screen shows:'));
-    body.appendChild(el('h2', 'phone-code', p.reveal));
+    if (p.revealImage) {
+      body.appendChild(el('p', '', p.openText || 'The screen shows:'));
+      addImage(body, p.revealImage);
+    } else {
+      addImage(body, p.image);
+      body.appendChild(el('p', '', p.openText || 'The phone unlocks. The screen shows:'));
+      body.appendChild(el('h2', 'phone-code', p.reveal));
+    }
 
   } else if (p.kind === 'colorlock') {
     addImage(body, p.image);
@@ -207,20 +212,37 @@ socket.on('lockUpdate', ({ id, values }) => {
   drawCircles();
 });
 
-socket.on('roomComplete', ({ isLast, seconds }) => {
+socket.on('roomComplete', ({ roomNumber, isLast, seconds }) => {
   closePanel();
-  const mins = Math.floor(seconds / 60);
-  const secs = String(seconds % 60).padStart(2, '0');
+  const title = document.getElementById('complete-title');
+  const text = document.getElementById('complete-text');
+  const next = document.getElementById('btn-next');
+  const again = document.getElementById('btn-again');
+
   if (isLast) {
-    document.getElementById('complete-title').textContent = 'You escaped!';
-    document.getElementById('complete-text').textContent = 'Total time: ' + mins + ':' + secs;
-    document.getElementById('btn-next').style.display = 'none';
+    const mins = Math.floor(seconds / 60);
+    const secs = String(seconds % 60).padStart(2, '0');
+    title.textContent = 'Congratulations!';
+    text.textContent =
+      'You escaped all the rooms. Congrats, you escaped ISI! Total time: ' +
+      mins + ':' + secs + '. Would you like to play again?';
+    next.style.display = 'none';
+    again.style.display = 'inline-block';
   } else {
-    document.getElementById('complete-title').textContent = 'Room complete!';
-    document.getElementById('complete-text').textContent = 'The door is open.';
-    document.getElementById('btn-next').style.display = 'inline-block';
+    const messages = {
+      1: 'You escaped the first room! You still have two more to go.',
+      2: 'You escaped the second room! You still have one more to go.',
+    };
+    title.textContent = 'Room escaped!';
+    text.textContent = messages[roomNumber] || 'You escaped this room! Keep going.';
+    next.style.display = 'inline-block';
+    again.style.display = 'none';
   }
   document.getElementById('complete').style.display = 'block';
+});
+
+document.getElementById('btn-again').addEventListener('click', () => {
+  socket.emit('playAgain');
 });
 
 document.getElementById('panel-close').addEventListener('click', closePanel);

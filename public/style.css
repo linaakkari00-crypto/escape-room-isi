@@ -160,3 +160,14 @@ body.ingame {
 }
 .typed-note h4 { margin: 0 0 10px; font-size: 1.4em; }
 .typed-note small { color: #888; }
+
+.story {
+  max-width: 620px;
+  margin: 24px auto 0;
+  padding: 0 16px;
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1.5;
+  color: #ffd966;
+  text-shadow: 0 0 4px #000, 0 0 8px #000, 2px 2px 3px #000;
+}

@@ -69,6 +69,7 @@ function addImage(parent, src, labels) {
     wrap.appendChild(tag);
   });
   parent.appendChild(wrap);
+  return wrap;
 }
 
 function drawCircles() {
@@ -140,16 +141,35 @@ socket.on('showPanel', (p) => {
     body.appendChild(el('p', '', p.text));
 
   } else if (p.kind === 'closeup') {
-    addImage(body, p.image, p.labels);
-    if (p.caption) body.appendChild(el('p', '', p.caption));
+    const wrap = addImage(body, p.image, p.labels);
 
+    // Optional: a clickable area on the picture that shows typed text
+    if (p.zoom) {
+      const spot = el('div', 'zoom-spot');
+      spot.style.left = p.zoom.x + '%';
+      spot.style.top = p.zoom.y + '%';
+      spot.style.width = p.zoom.w + '%';
+      spot.style.height = p.zoom.h + '%';
+
+      const note = el('div', 'typed-note');
+      note.style.display = 'none';
+      if (p.zoom.title) note.appendChild(el('h4', '', p.zoom.title));
+      note.appendChild(el('p', '', p.zoom.text));
+      note.appendChild(el('small', '', 'Click to go back'));
+
+      spot.addEventListener('click', () => { note.style.display = 'block'; });
+      note.addEventListener('click', () => { note.style.display = 'none'; });
+      wrap.append(spot, note);
+    }
+
+    if (p.caption) body.appendChild(el('p', '', p.caption));
   } else if (p.kind === 'keypad') {
     addImage(body, p.image);
-    body.appendChild(el('p', '', 'The phone is locked. ' + (p.hint || '')));
+    body.appendChild(el('p', '', (p.lockedText || 'The phone is locked.') + ' ' + (p.hint || '')));
     const input = el('input');
     input.maxLength = 10;
-    input.placeholder = 'Passcode';
-    const btn = el('button', '', 'Unlock');
+    input.placeholder = p.placeholder || 'Passcode';
+    const btn = el('button', '', p.button || 'Unlock');
     const msg = el('p', 'error');
     msg.id = 'code-msg';
     btn.addEventListener('click', () =>
@@ -158,7 +178,7 @@ socket.on('showPanel', (p) => {
 
   } else if (p.kind === 'phoneOpen') {
     addImage(body, p.image);
-    body.appendChild(el('p', '', 'The phone unlocks. The screen shows:'));
+    body.appendChild(el('p', '', p.openText || 'The phone unlocks. The screen shows:'));
     body.appendChild(el('h2', 'phone-code', p.reveal));
 
   } else if (p.kind === 'colorlock') {

@@ -134,3 +134,29 @@ body.ingame {
   padding-top: 20vh;
   z-index: 20;
 }
+
+#panel p { white-space: pre-line; }
+
+#panel p { white-space: pre-line; }
+
+.zoom-spot {
+  position: absolute;
+  cursor: pointer;
+  outline: 3px solid rgba(255, 200, 0, 0.8);
+}
+.zoom-spot:hover { background: rgba(255, 200, 0, 0.2); }
+
+.typed-note {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  background: #fffdf5;
+  padding: 16px 40px;
+  overflow: auto;
+  cursor: pointer;
+  font-family: Georgia, serif;
+  font-size: clamp(14px, 1.5vw, 22px);
+  text-align: center;
+}
+.typed-note h4 { margin: 0 0 10px; font-size: 1.4em; }
+.typed-note small { color: #888; }

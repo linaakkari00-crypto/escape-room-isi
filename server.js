@@ -77,7 +77,20 @@ function lookup(socket, objectId) {
 }
 
 function phoneOpenPanel(obj) {
-  return { kind: 'phoneOpen', title: obj.label, image: obj.image, reveal: obj.reveal };
+  return {
+    kind: 'phoneOpen', title: obj.label, image: obj.image,
+    reveal: obj.reveal, openText: obj.openText,
+  };
+}
+
+// Opens the door and tells both players the room is finished
+function completeRoom(game, gameCode) {
+  game.doorOpen = true;
+  const isLast = !roomExists(game.roomNumber + 1);
+  io.to(gameCode).emit('roomComplete', {
+    isLast,
+    seconds: Math.round((Date.now() - game.startTime) / 1000),
+  });
 }
 
 io.on('connection', (socket) => {
@@ -135,14 +148,16 @@ io.on('connection', (socket) => {
     if (obj.type === 'closeup') {
       socket.emit('showPanel', {
         kind: 'closeup', title: obj.label, image: obj.image,
-        caption: obj.caption, labels: obj.labels || [],
+        caption: obj.caption, labels: obj.labels || [], zoom: obj.zoom,
       });
     } else if (obj.type === 'keypad') {
       if (game.objStates[obj.id].unlocked) {
         socket.emit('showPanel', phoneOpenPanel(obj));
       } else {
         socket.emit('showPanel', {
-          kind: 'keypad', id: obj.id, title: obj.label, image: obj.image, hint: obj.hint,
+          kind: 'keypad', id: obj.id, title: obj.label, image: obj.image,
+          hint: obj.hint, lockedText: obj.lockedText,
+          placeholder: obj.placeholder, button: obj.button,
         });
       }
     } else if (obj.type === 'colorlock') {
@@ -155,14 +170,21 @@ io.on('connection', (socket) => {
     }
   });
 
-  // A player typed a passcode
+  // A player typed a passcode or a password
   socket.on('submitCode', ({ id, code }) => {
     const { game, playerIndex, obj } = lookup(socket, id);
-    if (!game || !obj || obj.type !== 'keypad' || !canUse(obj, playerIndex)) return;
+    if (!game || !obj || obj.type !== 'keypad' || game.doorOpen) return;
+    if (!canUse(obj, playerIndex)) return;
 
-    if (String(code).trim() === obj.solution) {
+    // Capital letters don't matter: "Shadow" = "shadow"
+    const typed = String(code).trim().toLowerCase();
+    if (typed === String(obj.solution).toLowerCase()) {
       game.objStates[obj.id].unlocked = true;
-      socket.emit('showPanel', phoneOpenPanel(obj));
+      if (obj.exit) {
+        completeRoom(game, socket.gameCode);   // this keypad is the door
+      } else {
+        socket.emit('showPanel', phoneOpenPanel(obj));
+      }
     } else {
       socket.emit('wrongCode');
     }
@@ -170,8 +192,8 @@ io.on('connection', (socket) => {
 
   // A player tapped a circle on a color lock
   socket.on('tapCircle', ({ id, index }) => {
-        const { game, playerIndex, obj } = lookup(socket, id);
-        if (!game || !obj || obj.type !== 'colorlock' || game.doorOpen || !canUse(obj, playerIndex)) return;
+    const { game, playerIndex, obj } = lookup(socket, id);
+    if (!game || !obj || obj.type !== 'colorlock' || game.doorOpen || !canUse(obj, playerIndex)) return;
 
     const values = game.objStates[obj.id].values;
     if (!Number.isInteger(index) || index < 0 || index >= values.length) return;
@@ -181,12 +203,7 @@ io.on('connection', (socket) => {
     io.to(socket.gameCode).emit('lockUpdate', { id: obj.id, values });
 
     if (values.join('') === obj.solution && obj.exit !== false) {
-      game.doorOpen = true;
-      const isLast = !roomExists(game.roomNumber + 1);
-      io.to(socket.gameCode).emit('roomComplete', {
-        isLast,
-        seconds: Math.round((Date.now() - game.startTime) / 1000),
-      });
+      completeRoom(game, socket.gameCode);
     }
   });
 

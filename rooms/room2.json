@@ -1,0 +1,52 @@
+{
+  "name": "The Lecture Room",
+  "background": "images/room2.jpg",
+  "objects": [
+    {
+      "id": "whiteboard", "label": "Whiteboard", "type": "closeup",
+      "x": 39, "y": 22, "w": 15, "h": 21,
+      "onlyPlayer": 0,
+      "otherText": "A whiteboard with something written on it. It's too far away to read from here. Maybe your friend can?",
+      "image": "images/whiteboard.jpg",
+      "caption": "Guess the three-digit first half of the code!\n1. The sum of its three digits is 15.\n2. The hundreds digit is twice the units digit.\n3. If you reverse the digits, the new number is 396 less than the original number."
+    },
+    {
+      "id": "riddle", "label": "Paper on the desk", "type": "closeup",
+      "x": 8, "y": 78, "w": 12, "h": 10,
+      "onlyPlayer": 1,
+      "otherText": "There is a sheet of paper on one of the desks, but you can't read it from here. Maybe your friend can?",
+      "image": "images/riddle.jpg",
+      "caption": "A handwritten riddle. Click on the paper to read it more easily.",
+      "zoom": {
+        "x": 38, "y": 24, "w": 20, "h": 57,
+        "title": "Riddle",
+        "text": "I dance beside you in the noon-day glare,\nyet vanish wholly when the night grows bare.\n\nI mimic every step you choose to take,\nyet leave no footprint in the dust I wake.\n\nYou cannot touch me, though I kiss the ground.\n\nWhat silent twin is lost when dark comes round?"
+      }
+    },
+    {
+      "id": "screen", "label": "Smart screen", "type": "keypad",
+      "x": 58, "y": 27, "w": 10, "h": 19,
+      "onlyPlayer": 1,
+      "otherText": "A big screen. It is switched off and you can't get it to turn on from here. Maybe your friend can?",
+      "image": "images/screen.jpg",
+      "lockedText": "The screen is off. A password is needed to switch it on.",
+      "hint": "Type the answer to the riddle.",
+      "placeholder": "Password",
+      "button": "Enter",
+      "solution": "shadow",
+      "openText": "The screen switches on and shows a message:\nThe second half of the code is:",
+      "reveal": "101"
+    },
+    {
+      "id": "door", "label": "Door lock", "type": "keypad",
+      "x": 22, "y": 18, "w": 6, "h": 30,
+      "image": "images/doorlock.jpg",
+      "lockedText": "The door is locked. It needs a 6-digit code: the first half, then the second half.",
+      "hint": "",
+      "placeholder": "6 digits",
+      "button": "Open",
+      "solution": "834101",
+      "exit": true
+    }
+  ]
+}

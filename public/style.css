@@ -44,6 +44,16 @@ body.lobby {
   text-shadow: 0 0 4px #000, 0 0 8px #000, 2px 2px 3px #000;
 }
 
+.credit {
+  max-width: 620px;
+  margin: 16px auto 0;
+  padding: 0 16px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #dddddd;
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+}
+
 /* ---------- In-game: the room fills the window ---------- */
 body.ingame {
   background: black;
@@ -135,6 +145,54 @@ body.ingame {
   cursor: pointer;
 }
 #toolbar button:hover { background: rgba(0, 0, 0, 0.85); }
+#toolbar button.off { opacity: 0.4; }
+#btn-chat { position: relative; }
+#chat-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #e53935;
+  color: white;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* Chat window, under the toolbar */
+#chat {
+  position: fixed;
+  top: 52px;
+  right: 8px;
+  width: 280px;
+  height: 320px;
+  max-width: calc(100vw - 16px);
+  z-index: 35;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.82);
+  color: white;
+  border-radius: 8px;
+  overflow: hidden;
+  text-align: left;
+}
+#chat-header {
+  padding: 8px 10px;
+  font-weight: bold;
+  background: rgba(255, 255, 255, 0.12);
+}
+#chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.chat-line { margin-bottom: 6px; word-wrap: break-word; }
+.chat-line b { color: #ffd966; }
+.chat-line.mine b { color: #8fd3ff; }
+#chat-form { display: flex; gap: 4px; padding: 6px; }
+#chat-input { flex: 1; min-width: 0; font-size: 14px; padding: 6px; }
+#chat-send { font-size: 14px; padding: 6px 10px; }
 
 /* Closeup: centered over the room, plain frame, room dimmed behind */
 #panel {

@@ -58,6 +58,26 @@ document.getElementById('btn-mute').addEventListener('click', () => {
   document.getElementById('btn-mute').innerHTML = muted ? '&#128263;' : '&#128266;';
 });
 
+// ---------- Background music (a real file: sounds/background.mp3) ----------
+const music = document.getElementById('music');
+music.volume = 0.25;
+let musicOn = true;
+
+// Browsers only allow sound after a click, so we try on every early click
+function startMusic() {
+  if (musicOn && music.paused) music.play().catch(() => {});
+}
+
+document.getElementById('btn-music').addEventListener('click', () => {
+  musicOn = !musicOn;
+  if (musicOn) {
+    music.play().catch(() => {});
+  } else {
+    music.pause();
+  }
+  document.getElementById('btn-music').classList.toggle('off', !musicOn);
+});
+
 // ---------- Fullscreen ----------
 document.getElementById('btn-fullscreen').addEventListener('click', () => {
   if (document.fullscreenElement) {
@@ -98,15 +118,18 @@ function startTimer(elapsedSeconds) {
 
 // ---------- Lobby ----------
 function joinGame() {
+  startMusic();
   const code = document.getElementById('input-code').value.toUpperCase();
   socket.emit('joinGame', code);
 }
 
 document.getElementById('btn-start').addEventListener('click', () => {
+  startMusic();
   showScreen('start');
 });
 
 document.getElementById('btn-create').addEventListener('click', () => {
+  startMusic();
   socket.emit('createGame');
 });
 
@@ -217,6 +240,7 @@ function enterRoom(roomNumber, room, elapsed) {
 socket.on('gameStarted', ({ code, playerIndex, roomNumber, room, elapsed }) => {
   document.getElementById('code-game').textContent = code;
   document.getElementById('player-label').textContent = 'Player ' + (playerIndex + 1);
+  myIndex = playerIndex;
   showScreen('game');
   enterRoom(roomNumber, room, elapsed);
 });
@@ -369,6 +393,70 @@ socket.on('roomComplete', ({ roomNumber, isLast, seconds }) => {
 });
 
 document.getElementById('panel-close').addEventListener('click', closePanel);
+
+// ---------- Chat ----------
+let myIndex = 0;
+let unread = 0;
+
+function chatIsOpen() {
+  return document.getElementById('chat').style.display !== 'none';
+}
+
+function setBadge() {
+  const badge = document.getElementById('chat-badge');
+  badge.textContent = unread;
+  badge.style.display = unread > 0 ? 'inline-block' : 'none';
+}
+
+function toggleChat() {
+  const chat = document.getElementById('chat');
+  if (chatIsOpen()) {
+    chat.style.display = 'none';
+  } else {
+    chat.style.display = 'flex';
+    unread = 0;
+    setBadge();
+    const list = document.getElementById('chat-messages');
+    list.scrollTop = list.scrollHeight;
+    document.getElementById('chat-input').focus();
+  }
+}
+
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  socket.emit('chatMessage', text);
+  input.value = '';
+}
+
+document.getElementById('btn-chat').addEventListener('click', toggleChat);
+document.getElementById('chat-send').addEventListener('click', sendChat);
+document.getElementById('chat-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendChat();
+  if (e.key === 'Escape') {
+    e.stopPropagation();          // do not also close the puzzle panel
+    toggleChat();
+  }
+});
+
+socket.on('chatMessage', ({ from, text }) => {
+  const mine = from === myIndex;
+  const line = el('div', mine ? 'chat-line mine' : 'chat-line');
+  line.appendChild(el('b', '', mine ? 'You: ' : 'Player ' + (from + 1) + ': '));
+  line.appendChild(document.createTextNode(text));
+  const list = document.getElementById('chat-messages');
+  list.appendChild(line);
+  list.scrollTop = list.scrollHeight;
+
+  if (!mine) {
+    sounds.click();
+    if (!chatIsOpen()) {
+      unread++;
+      setBadge();
+    }
+  }
+});
 
 // ---------- The other player left ----------
 socket.on('friendLeft', () => {

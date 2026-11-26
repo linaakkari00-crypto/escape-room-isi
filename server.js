@@ -243,6 +243,16 @@ io.on('connection', (socket) => {
     });
   });
 
+  // A player sent a chat message: relay it to both players of the game
+  socket.on('chatMessage', (text) => {
+    const game = games[socket.gameCode];
+    if (!game) return;
+    const playerIndex = game.players.indexOf(socket.id);
+    const clean = String(text).trim().slice(0, 200);
+    if (!clean) return;
+    io.to(socket.gameCode).emit('chatMessage', { from: playerIndex, text: clean });
+  });
+
   socket.on('disconnect', () => {
     console.log('A player disconnected:', socket.id);
     const code = socket.gameCode;

@@ -17,6 +17,15 @@ can to not get in trouble!
   Solve the puzzles to open the door and move on to the next room.
 - A timer runs across all three rooms, so be quick.
 
+## Features
+
+- Two players in real time (Socket.IO), with a private 4-letter game code.
+- Asymmetric information: each player sees different clues.
+- Built-in chat (💬 button) so the two players can talk to each other.
+- Background music and sound effects, each with its own on/off button.
+- Fullscreen mode, a room title banner and a visible timer.
+- If one player leaves, the other one is told.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) installed.
@@ -35,6 +44,13 @@ Node.js, Express and Socket.IO on the server, plain HTML, CSS and JavaScript in 
     server.js        game logic and multiplayer
     rooms/           one JSON file per room (objects, puzzles, solutions)
     public/          the page, styles, script and images
+    public/sounds/   background music
 
 To add a room, create `rooms/room4.json`, add its pictures to `public/images`, and the game
 loads it automatically after room 3.
+
+## Credits
+
+Music: "Cool Vibes" by Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+https://creativecommons.org/licenses/by/4.0/

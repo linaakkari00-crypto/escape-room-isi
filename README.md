@@ -2,6 +2,9 @@
 
 A two-player cooperative escape room set in three real rooms of my university (ISI).
 
+**Play online:** https://escape-room-e128.onrender.com
+(The free hosting goes to sleep after a period of inactivity: the first visit can take up to a minute to load. Open the link a few minutes before playing.)
+
 ## The story
 
 While you and your friend were studying in the classroom, the security guard forgot to
@@ -21,12 +24,12 @@ can to not get in trouble!
 
 - Two players in real time (Socket.IO), with a private 4-letter game code.
 - Asymmetric information: each player sees different clues.
-- Built-in chat (💬 button) so the two players can talk to each other.
+- Built-in chat so the two players can talk to each other.
 - Background music and sound effects, each with its own on/off button.
 - Fullscreen mode, a room title banner and a visible timer.
 - If one player leaves, the other one is told.
 
-## Run it
+## Run it locally
 
 You need [Node.js](https://nodejs.org) installed.
 
@@ -34,6 +37,13 @@ You need [Node.js](https://nodejs.org) installed.
     node server.js
 
 Then open http://localhost:3000 in two browser tabs (or on two devices on the same network).
+
+## Deployment
+
+The game is deployed on [Render](https://render.com) (free web service, Node.js):
+build command `npm install`, start command `node server.js`. Each push to `main`
+redeploys it automatically. Games are kept in memory, so they are lost when the
+service restarts or goes to sleep.
 
 ## Built with
 

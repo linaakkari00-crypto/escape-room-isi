@@ -1,4 +1,4 @@
-# Escape Room
+# ISI ESCAPE
 
 A two-player cooperative escape room set in three real rooms of my university (ISI).
 
